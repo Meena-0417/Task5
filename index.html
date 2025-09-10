@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Personal Finance Tracker</title>
+<style>
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #f7f9fc;
+    margin: 0;
+    padding: 20px;
+    display: flex;
+    justify-content: center;
+  }
+  .container {
+    max-width: 450px;
+    background: white;
+    padding: 30px;
+    border-radius: 12px;
+    box-shadow: 0 0 20px rgba(0,0,0,0.1);
+    width: 100%;
+  }
+  h1 {
+    text-align: center;
+    margin-bottom: 20px;
+    color: #2c3e50;
+  }
+  .balance {
+    font-size: 36px;
+    text-align: center;
+    margin-bottom: 20px;
+    font-weight: 700;
+    color: #27ae60;
+  }
+  .summary {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .summary div {
+    width: 45%;
+    background: #ecf0f1;
+    padding: 15px;
+    border-radius: 8px;
+    text-align: center;
+    font-weight: 700;
+    color: #34495e;
+  }
+  .summary .income {
+    border-top: 5px solid #27ae60;
+  }
+  .summary .expenses {
+    border-top: 5px solid #c0392b;
+  }
+  form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  input, select, button {
+    padding: 10px;
+    font-size: 16px;
+    border-radius: 6px;
+    border: 1px solid #bdc3c7;
+    outline: none;
+  }
+  input[type="text"], input[type="number"] {
+    flex: 1 1 100%;
+  }
+  select {
+    flex: 1 1 45%;
+  }
+  button {
+    flex: 1 1 100%;
+    background-color: #2980b9;
+    color: white;
+    border: none;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+  }
+  button:hover {
+    background-color: #1c5980;
+  }
+  ul#transactionList {
+    list-style: none;
+    padding-left: 0;
+    max-height: 250px;
+    overflow-y: auto;
+    border-top: 2px solid #ecf0f1;
+  }
+  ul#transactionList li {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 10px;
+    border-bottom: 1px solid #ecf0f1;
+  }
+  ul#transactionList li.income {
+    border-right: 4px solid #27ae60;
+  }
+  ul#transactionList li.expense {
+    border-right: 4px solid #c0392b;
+  }
+  .transaction-details {
+    flex: 1;
+  }
+  .transaction-amount {
+    min-width: 80px;
+    font-weight: 700;
+  }
+  .delete-btn {
+    background: none;
+    border: none;
+    color: #e74c3c;
+    cursor: pointer;
+    font-size: 18px;
+    margin-left: 10px;
+    transition: color 0.3s ease;
+  }
+  .delete-btn:hover {
+    color: #c0392b;
+  }
+  @media (max-width: 480px) {
+    .summary {
+      flex-direction: column;
+    }
+    .summary div {
+      width: 100%;
+      margin-bottom: 10px;
+    }
+    form select, form input[type="text"], form input[type="number"], form button {
+      flex: 1 1 100%;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Personal Finance Tracker</h1>
+  <div class="balance" id="balance">$0.00</div>
+
+  <div class="summary">
+    <div class="income">Income: $<span id="incomeTotal">0.00</span></div>
+    <div class="expenses">Expenses: $<span id="expenseTotal">0.00</span></div>
+  </div>
+
+  <form id="transactionForm">
+    <input type="text" id="description" placeholder="Description" required />
+    <input type="number" id="amount" placeholder="Amount (positive or negative)" step="0.01" required />
+    <select id="type" required>
+      <option value="">Select Type</option>
+      <option value="income">Income</option>
+      <option value="expense">Expense</option>
+    </select>
+    <button type="submit">Add Transaction</button>
+  </form>
+
+  <ul id="transactionList"></ul>
+</div>
+
+<script>
+  const balanceEl = document.getElementById('balance');
+  const incomeTotalEl = document.getElementById('incomeTotal');
+  const expenseTotalEl = document.getElementById('expenseTotal');
+  const transactionListEl = document.getElementById('transactionList');
+  const form = document.getElementById('transactionForm');
+  const descriptionInput = document.getElementById('description');
+  const amountInput = document.getElementById('amount');
+  const typeInput = document.getElementById('type');
+
+  let transactions = [];
+
+  function updateUI() {
+    // Clear list
+    transactionListEl.innerHTML = '';
+
+    let incomeTotal = 0;
+    let expenseTotal = 0;
+
+    transactions.forEach((transaction, index) => {
+      const li = document.createElement('li');
+      li.classList.add(transaction.type);
+
+      const details = document.createElement('div');
+      details.classList.add('transaction-details');
+      details.textContent = transaction.description;
+
+      const amount = document.createElement('div');
+      amount.classList.add('transaction-amount');
+      amount.textContent = (transaction.type === 'expense' ? '- ' : '+ ') + '$' + Math.abs(transaction.amount).toFixed(2);
+
+      const deleteBtn = document.createElement('button');
+      deleteBtn.classList.add('delete-btn');
+      deleteBtn.innerHTML = '&times;';
+      deleteBtn.addEventListener('click', () => {
+        transactions.splice(index, 1);
+        updateUI();
+      });
+
+      li.appendChild(details);
+      li.appendChild(amount);
+      li.appendChild(deleteBtn);
+      transactionListEl.appendChild(li);
+
+      if (transaction.type === 'income') {
+        incomeTotal += transaction.amount;
+      } else {
+        expenseTotal += transaction.amount;
+      }
+    });
+
+    const balance = incomeTotal - expenseTotal;
+    balanceEl.textContent = `$${balance.toFixed(2)}`;
+    incomeTotalEl.textContent = incomeTotal.toFixed(2);
+    expenseTotalEl.textContent = expenseTotal.toFixed(2);
+  }
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+
+    const description = descriptionInput.value.trim();
+    const amount = parseFloat(amountInput.value);
+    const type = typeInput.value;
+
+    if (!description || isNaN(amount) || !type) {
+      alert('Please fill out all fields correctly.');
+      return;
+    }
+
+    if (amount <= 0) {
+      alert('Amount must be greater than 0');
+      return;
+    }
+
+    transactions.push({ description, amount, type });
+
+    descriptionInput.value = '';
+    amountInput.value = '';
+    typeInput.value = '';
+
+    updateUI();
+  });
+
+  updateUI();
+</script>
+
+</body>
+</html>
